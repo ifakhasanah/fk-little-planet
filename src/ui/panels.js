@@ -39,27 +39,43 @@ function projectCard(p, ar) {
   </article>`;
 }
 
+/** Panel detail proyek bergaya kertas binder: gelar di atas, kartu bergambar + teks, titik carousel. */
 function renderProjects() {
   const ar = areas.find((a) => a.id === current.areaId);
   const n = ar.projects.length;
   const i = current.index;
   const p = ar.projects[i];
   panel.innerHTML = `
-    <header class="panel-head" style="--accent:${ar.color}">
-      <div>
-        <div class="eyebrow">${esc(t(ar.place))} · ${n} ${esc(t(S.projects))}</div>
-        <h2>${esc(t(ar.segment))}</h2>
-      </div>
-      <button class="icon-btn" data-act="close" aria-label="${esc(t(S.close))}">✕</button>
+    <header class="pp-head">
+      <p class="pp-sub">${esc(t(ar.segment))}</p>
+      <h2 class="pp-title">${esc(p.title)}</h2>
     </header>
-    <div class="carousel">
-      ${projectCard(p, ar)}
-    </div>
-    ${n > 1 ? `<nav class="carousel-nav">
-      <button class="icon-btn" data-act="prev" aria-label="Previous">‹</button>
-      <div class="dots">${ar.projects.map((q, k) => `<button class="dot ${k === i ? 'on' : ''}" data-go="${k}" aria-label="${esc(q.title)}"></button>`).join('')}</div>
-      <button class="icon-btn" data-act="next" aria-label="Next">›</button>
-    </nav>` : ''}`;
+    <button class="pp-close" data-act="close" aria-label="${esc(t(S.close))}"><img src="/ui/close-star.webp" alt=""></button>
+    <article class="pp-card" style="--accent:${ar.color}">
+      <span class="pp-tape" aria-hidden="true"></span>
+      <div class="pp-media"><img src="${esc(p.thumb)}" alt="${esc(p.title)}" onerror="this.remove()"></div>
+      <div class="pp-body">
+        <dl class="meta">
+          <div><dt>${esc(t(S.client))}</dt><dd>${esc(t(p.client))}</dd></div>
+          <div><dt>${esc(t(S.role))}</dt><dd>${esc(p.role)}</dd></div>
+          <div><dt>🗓</dt><dd>${p.year}</dd></div>
+        </dl>
+        <p>${esc(t(p.summary))}</p>
+        <div class="tags">${p.tags.map((x) => `<span class="chip">${esc(x)}</span>`).join('')}</div>
+        <div class="card-actions">${linkButtons(p)}</div>
+      </div>
+    </article>
+    ${n > 1 ? `<nav class="pp-dots" aria-label="${esc(t(S.projects))}">${ar.projects.map((q, k) => `<button class="pp-dot ${k === i ? 'on' : ''}" data-go="${k}" aria-label="${esc(q.title)}" ${k === i ? 'aria-current="true"' : ''}></button>`).join('')}</nav>` : ''}`;
+}
+
+/** Geser carousel proyek (+1 / -1), berputar. */
+function step(d) {
+  const ar = areas.find((a) => a.id === current.areaId);
+  const n = ar.projects.length;
+  if (n < 2) return;
+  current.index = (current.index + d + n) % n;
+  sfx.pop();
+  render();
 }
 
 function renderProfile() {
@@ -106,9 +122,23 @@ function renderProfile() {
     <div class="panel-scroll">${body}</div>`;
 }
 
+/** Kecilkan huruf teks proyek sedikit demi sedikit sampai muat tanpa scroll. */
+function fitProjectText() {
+  const b = panel.querySelector('.pp-body');
+  if (!b) return;
+  b.style.fontSize = '';
+  let fs = parseFloat(getComputedStyle(b).fontSize);
+  while (b.scrollHeight > b.clientHeight + 1 && fs > 10.5) {
+    fs -= 0.5;
+    b.style.fontSize = `${fs}px`;
+  }
+}
+addEventListener('resize', () => { if (current?.kind === 'projects') fitProjectText(); });
+
 function render() {
   if (!current) return;
-  if (current.kind === 'projects') renderProjects();
+  panel.classList.toggle('paper', current.kind === 'projects');
+  if (current.kind === 'projects') { renderProjects(); fitProjectText(); }
   else renderProfile();
 }
 
@@ -117,14 +147,8 @@ panel.addEventListener('click', (e) => {
   if (!b) return;
   const act = b.dataset.act;
   if (act === 'close') return panels.close();
-  const ar = current?.areaId && areas.find((a) => a.id === current.areaId);
-  if (act === 'next' || act === 'prev') {
-    const n = ar.projects.length;
-    current.index = (current.index + (act === 'next' ? 1 : -1) + n) % n;
-    sfx.pop();
-    render();
-  }
-  if (b.dataset.go) { current.index = +b.dataset.go; render(); }
+  if (act === 'next' || act === 'prev') step(act === 'next' ? 1 : -1);
+  if (b.dataset.go) { current.index = +b.dataset.go; sfx.pop(); render(); }
   if (b.dataset.tab) { current.tab = b.dataset.tab; sfx.pop(); render(); }
 });
 
@@ -134,9 +158,19 @@ window.addEventListener('keydown', (e) => {
     if (!panel.hidden) return panels.close();
   }
   if (!panel.hidden && current?.kind === 'projects') {
-    if (e.key === 'ArrowRight') panel.querySelector('[data-act="next"]')?.click();
-    if (e.key === 'ArrowLeft') panel.querySelector('[data-act="prev"]')?.click();
+    if (e.key === 'ArrowRight') step(1);
+    if (e.key === 'ArrowLeft') step(-1);
   }
+});
+
+// geser (swipe) di gambar proyek untuk pindah slide
+let swipeX = null;
+panel.addEventListener('pointerdown', (e) => { swipeX = e.target.closest('.pp-media') ? e.clientX : null; });
+panel.addEventListener('pointerup', (e) => {
+  if (swipeX === null || current?.kind !== 'projects') return;
+  const dx = e.clientX - swipeX;
+  swipeX = null;
+  if (Math.abs(dx) > 40) step(dx < 0 ? 1 : -1);
 });
 
 /* ---------------- peta ---------------- */
@@ -184,6 +218,7 @@ export const panels = {
     onCloseCb = onClose;
     render();
     panel.hidden = false;
+    fitProjectText(); // ukur ulang setelah panel tampil
     requestAnimationFrame(() => panel.classList.add('show'));
     sfx.chime();
   },
