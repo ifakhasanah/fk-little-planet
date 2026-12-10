@@ -42,7 +42,6 @@ export const profile = {
     { label: 'Instagram', handle: '@fkjournal', url: 'https://www.instagram.com/fkjournal/' },
     { label: 'LinkedIn', handle: 'ifakhasanah', url: 'https://www.linkedin.com/in/ifakhasanah/' },
     { label: 'Dribbble', handle: 'ifakhasanah', url: 'https://dribbble.com/ifakhasanah' },
-    { label: 'TikTok', handle: '@designwithfk', url: 'https://www.tiktok.com/@designwithfk' },
   ],
   contactUrl: `${FK}/contact-me/`,
   website: FK,
