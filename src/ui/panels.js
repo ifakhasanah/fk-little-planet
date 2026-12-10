@@ -54,7 +54,7 @@ function renderProjects() {
     <article class="pp-card" style="--accent:${ar.color}">
       <span class="pp-tape" aria-hidden="true"></span>
       <div class="pp-media"><img src="${esc(p.thumb)}" alt="${esc(p.title)}" onerror="this.remove()"></div>
-      <div class="pp-body">
+      <div class="pp-body fit-text">
         <dl class="meta">
           <div><dt>${esc(t(S.client))}</dt><dd>${esc(t(p.client))}</dd></div>
           <div><dt>${esc(t(S.role))}</dt><dd>${esc(p.role)}</dd></div>
@@ -78,20 +78,22 @@ function step(d) {
   render();
 }
 
+/* Lembar map profil (urutan sama dengan tab). Posisi & ukuran dalam piksel desain map 378×516. */
+const FOLDER = { w: 378, h: 516 };
+const SHEETS = [
+  { tab: 'about', img: '/ui/folder-1.webp', x: 11, y: 11, w: 354, h: 504, tx: 26, tw: 101, ty: 12, th: 40 },
+  { tab: 'experience', img: '/ui/folder-2.webp', x: 15, y: 6, w: 364, h: 509, tx: 144, tw: 99, ty: 7, th: 38 },
+  { tab: 'contact', img: '/ui/folder-3.webp', x: 1, y: 9, w: 372, h: 509, tx: 260, tw: 98, ty: 10, th: 36 },
+];
+const pct = (v, total) => `${(v / total) * 100}%`;
+
+/** Panel profil bergaya kertas: map dengan tiga tab, lembar aktif paling depan. */
 function renderProfile() {
   const tab = current.tab;
-  const tabs = ['about', 'experience', 'contact'];
   let body = '';
   if (tab === 'about') {
     body = `
-      <div class="profile-id">
-        <div class="avatar-big">${esc(profile.name[0])}</div>
-        <div>
-          <h3>${esc(profile.name)} <small>(${esc(profile.fullName)})</small></h3>
-          <div class="muted">${esc(profile.role)}</div>
-          <span class="chip chip-status">● ${esc(t(profile.status))}</span>
-        </div>
-      </div>
+      <span class="chip chip-status">● ${esc(t(profile.status))}</span>
       <p>${esc(t(profile.bio))}</p>
       <dl class="meta meta-stack">
         <div><dt>⏳</dt><dd>${esc(t(profile.years))}</dd></div>
@@ -110,21 +112,26 @@ function renderProfile() {
       <ul class="socials">${profile.socials.map((s) => `
         <li><a href="${esc(s.url)}" target="_blank" rel="noopener"><span>${esc(s.label)}</span><span class="muted">${esc(s.handle)}</span></a></li>`).join('')}</ul>`;
   }
+  const active = SHEETS.findIndex((x) => x.tab === tab);
+  // lembar lain di belakang sesuai urutan aslinya, lembar aktif paling depan
+  const sheets = SHEETS.map((x, k) => `<img class="pf-sheet" src="${x.img}" alt="" style="left:${pct(x.x, FOLDER.w)};top:${pct(x.y, FOLDER.h)};width:${pct(x.w, FOLDER.w)};height:${pct(x.h, FOLDER.h)};z-index:${k === active ? 10 : 3 - k}">`).join('');
+  const tabs = SHEETS.map((x, k) => `<button role="tab" aria-selected="${k === active}" class="pf-tab ${k === active ? 'on' : ''}" data-tab="${x.tab}" style="left:${pct(x.tx, FOLDER.w)};top:${pct(x.ty, FOLDER.h)};width:${pct(x.tw, FOLDER.w)};height:${pct(x.th, FOLDER.h)}">${esc(t(S[x.tab]))}</button>`).join('');
   panel.innerHTML = `
-    <header class="panel-head" style="--accent:#e0607e">
-      <div>
-        <div class="eyebrow">${esc(t(areas.find((a) => a.id === 'profile').place))}</div>
-        <h2>${esc(t(areas.find((a) => a.id === 'profile').segment))}</h2>
-      </div>
-      <button class="icon-btn" data-act="close" aria-label="${esc(t(S.close))}">✕</button>
+    <header class="pp-head">
+      <p class="pp-sub">${esc(profile.role)}</p>
+      <h2 class="pp-title">${esc(profile.name)} <small>(${esc(profile.fullName)})</small></h2>
     </header>
-    <nav class="tabs" role="tablist">${tabs.map((k) => `<button role="tab" aria-selected="${k === tab}" class="tab ${k === tab ? 'on' : ''}" data-tab="${k}">${esc(t(S[k]))}</button>`).join('')}</nav>
-    <div class="panel-scroll">${body}</div>`;
+    <button class="pp-close" data-act="close" aria-label="${esc(t(S.close))}"><img src="/ui/close-star.webp" alt=""></button>
+    <div class="pf-folder">
+      ${sheets}
+      <nav class="pf-tabs" role="tablist">${tabs}</nav>
+      <div class="pf-body fit-text" role="tabpanel">${body}</div>
+    </div>`;
 }
 
-/** Kecilkan huruf teks proyek sedikit demi sedikit sampai muat tanpa scroll. */
+/** Kecilkan huruf teks panel sedikit demi sedikit sampai muat tanpa scroll. */
 function fitProjectText() {
-  const b = panel.querySelector('.pp-body');
+  const b = panel.querySelector('.fit-text');
   if (!b) return;
   b.style.fontSize = '';
   let fs = parseFloat(getComputedStyle(b).fontSize);
@@ -133,13 +140,14 @@ function fitProjectText() {
     b.style.fontSize = `${fs}px`;
   }
 }
-addEventListener('resize', () => { if (current?.kind === 'projects') fitProjectText(); });
+addEventListener('resize', () => { if (current) fitProjectText(); });
 
 function render() {
   if (!current) return;
-  panel.classList.toggle('paper', current.kind === 'projects');
-  if (current.kind === 'projects') { renderProjects(); fitProjectText(); }
+  panel.classList.add('paper');
+  if (current.kind === 'projects') renderProjects();
   else renderProfile();
+  fitProjectText();
 }
 
 panel.addEventListener('click', (e) => {
@@ -227,6 +235,7 @@ export const panels = {
     onCloseCb = onClose;
     render();
     panel.hidden = false;
+    fitProjectText();
     requestAnimationFrame(() => panel.classList.add('show'));
     sfx.chime();
   },
