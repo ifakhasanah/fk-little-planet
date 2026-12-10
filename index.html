@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>FK's Little Planet · Portfolio</title>
+    <meta name="description" content="Portfolio of Ifa (Nur Fauzia K), Product & UI/UX Designer and WordPress developer, as a tiny explorable planet." />
+    <meta property="og:title" content="FK's Little Planet · Portfolio" />
+    <meta property="og:description" content="Walk around a tiny planet and meet the furriends who show off Ifa's design and development work." />
+    <meta property="og:type" content="website" />
+    <meta name="theme-color" content="#bfe6f2" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Lemon&family=Mali:wght@400;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="scene" aria-hidden="true"></canvas>
+
+    <!-- Garis kecepatan saat berlari -->
+    <div id="speed" aria-hidden="true"></div>
+
+    <!-- HUD atas -->
+    <div id="hud">
+      <div class="hud-top">
+        <div class="hud-left"><button id="btn-back" class="btn btn-small" hidden>← <span>Back to crossroads</span></button></div>
+        <div class="brand" id="brand-title">FK's Little Planet</div>
+        <div class="hud-actions">
+          <button id="btn-list" class="btn btn-small"><span>List view</span></button>
+          <button id="btn-lang" class="icon-btn" aria-label="Language">ID</button>
+          <button id="btn-sound" class="icon-btn" aria-label="Sound" aria-pressed="false">🔈</button>
+        </div>
+      </div>
+      <!-- Peta mini: posisi Mochi; klik untuk memilih tujuan -->
+      <div id="minimap-wrap">
+        <div id="minimap-menu" role="menu" hidden></div>
+        <button id="minimap" aria-label="Map" aria-haspopup="menu" aria-expanded="false"></button>
+      </div>
+    </div>
+
+    <div id="banner" role="status" aria-live="polite"></div>
+    <div id="areabar" hidden></div>
+    <div id="tooltip" hidden></div>
+    <button id="btn-skip" class="btn btn-small" hidden>Skip ›</button>
+
+    <!-- Tangan: kaki kucing pemandu menggenggam tangan pengunjung -->
+    <div id="hands" hidden aria-hidden="true">
+      <svg class="mine" viewBox="0 0 300 360">
+        <rect x="95" y="210" width="110" height="170" rx="46" fill="#8cc2ea" />
+        <rect x="95" y="232" width="110" height="18" fill="#6aa7d6" />
+        <ellipse cx="150" cy="190" rx="58" ry="64" fill="#f7d3b6" />
+        <ellipse cx="112" cy="126" rx="15" ry="30" fill="#f7d3b6" />
+        <ellipse cx="138" cy="114" rx="15" ry="34" fill="#f7d3b6" />
+        <ellipse cx="164" cy="116" rx="15" ry="33" fill="#f7d3b6" />
+        <ellipse cx="188" cy="130" rx="14" ry="27" fill="#f7d3b6" />
+        <ellipse cx="208" cy="196" rx="15" ry="30" fill="#f2c4a2" transform="rotate(-30 208 196)" />
+      </svg>
+      <svg class="paw" viewBox="0 0 360 320">
+        <path d="M380 -20 C 300 40, 250 90, 205 150" stroke="#f3c58f" stroke-width="92" stroke-linecap="round" fill="none" />
+        <path d="M372 -10 C 300 40, 260 80, 224 126" stroke="#e8b47a" stroke-width="18" stroke-linecap="round" fill="none" opacity=".5" />
+        <ellipse cx="190" cy="168" rx="66" ry="58" fill="#f3c58f" />
+        <ellipse cx="190" cy="182" rx="30" ry="24" fill="#ff9fae" />
+        <circle cx="146" cy="146" r="12" fill="#ff9fae" />
+        <circle cx="168" cy="128" r="12" fill="#ff9fae" />
+        <circle cx="196" cy="124" r="12" fill="#ff9fae" />
+        <circle cx="222" cy="134" r="12" fill="#ff9fae" />
+      </svg>
+    </div>
+
+    <!-- Dialog -->
+    <div id="dialog" hidden>
+      <div class="dlg-avatar" aria-hidden="true"><div class="dlg-face"></div></div>
+      <div class="dlg-head"><span class="dlg-name"></span><span class="dlg-species"></span></div>
+      <div class="dlg-box">
+        <p class="dlg-text" aria-live="polite"></p>
+        <div class="dlg-choices"></div>
+        <span class="dlg-next" hidden>▼</span>
+      </div>
+    </div>
+
+    <aside id="panel" hidden aria-live="polite"></aside>
+    <div id="list" hidden></div>
+
+    <!-- Intro -->
+    <div id="intro" hidden>
+      <div class="intro-inner">
+        <h1 id="intro-title">FK's Little Planet</h1>
+        <p id="intro-tag"></p>
+        <button id="btn-enter-wrap" class="btn-enter" type="button">
+          <img class="btn-enter-bow" src="/ui/btn-bow.webp" alt="" width="536" height="178" />
+          <svg class="btn-enter-stitch" aria-hidden="true"><rect /></svg>
+          <span id="btn-enter">Tap to land</span>
+        </button>
+        <button id="btn-intro-list" class="link-btn">List view</button>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div id="loader">
+      <div class="seed"><span class="sprout"></span></div>
+      <p id="loader-text">Planting seeds…</p>
+      <div class="bar"><i></i></div>
+    </div>
+
+    <noscript>
+      <div class="noscript">
+        <h1>FK's Little Planet</h1>
+        <p>This portfolio needs JavaScript. You can read the case studies at <a href="https://fkjournal.my.id/work/">fkjournal.my.id/work</a>.</p>
+      </div>
+    </noscript>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
