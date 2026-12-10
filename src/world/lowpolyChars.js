@@ -3,7 +3,6 @@
 // Antarmuka sama seperti karakter lain: { group, update, state, head }.
 import * as THREE from 'three';
 import { textTexture } from './planet.js';
-import { COZY } from '../style-mode.js';
 
 export const LOWPOLY_CHARS = new URLSearchParams(location.search).get('chars') !== 'sprite';
 
@@ -14,7 +13,7 @@ const M = (color, extra = {}) => {
     // warna terang (krem/putih) diberi sedikit cahaya sendiri supaya tidak kehijauan oleh pantulan rumput
     const c = new THREE.Color(color);
     const light = c.r * 0.3 + c.g * 0.59 + c.b * 0.11 > 0.8;
-    cache.set(k, new THREE.MeshStandardMaterial({ color, roughness: 0.85, flatShading: !COZY, ...(light ? { emissive: color, emissiveIntensity: 0.28 } : {}), ...extra }));
+    cache.set(k, new THREE.MeshStandardMaterial({ color, roughness: 0.85, flatShading: true, ...(light ? { emissive: color, emissiveIntensity: 0.28 } : {}), ...extra }));
   }
   return cache.get(k);
 };

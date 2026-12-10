@@ -7,7 +7,7 @@ import { mat, shadowAll, textTexture, AREA_A } from './planet.js';
 import { makeCharacter, furriendSpecFor, spriteChars } from './characters.js';
 import { areas, profile } from '../data/portfolio.js';
 import { t } from '../i18n.js';
-import { COZY, surfaceMaterial, blobGeometry, boxGeometry, addSparkles } from '../style-mode.js';
+import { surfaceMaterial, blobGeometry, boxGeometry } from './shapes.js';
 
 const drop = (x, z) => (x * x + z * z) / (2 * R);
 
@@ -526,16 +526,6 @@ export function buildAreas(world) {
     placeOnSurface(group, pointAt(ar.az, AREA_A), tangentAt(ar.az, AREA_A).negate());
     world.add(group);
     interact.forEach((o) => (o.userData.baseScale = o.scale.x));
-    // kilau berkelip di sekitar objek proyek (gaya cozy)
-    if (COZY) {
-      for (const o of interact) {
-        if (o.userData.type !== 'project' && o.userData.type !== 'profile') continue;
-        const box = new THREE.Box3().setFromObject(o);
-        const size = box.getSize(new THREE.Vector3());
-        const tw = addSparkles(o, { count: o.userData.type === 'profile' ? 3 : 5, radius: Math.min(0.9, Math.max(size.x, size.z) * 0.45), height: Math.max(0.3, size.y * 0.55), size: o.userData.type === 'profile' ? 0.14 : 0.22 });
-        anim.push(tw);
-      }
-    }
     list.push({
       id: ar.id, data: ar, group, critter, interact,
       update(tm, dt) {

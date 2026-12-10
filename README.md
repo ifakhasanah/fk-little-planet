@@ -9,8 +9,7 @@ npm run build    # hasil di dist/, siap deploy (mis. Vercel, framework "Vite")
 ```
 
 ## Gaya visual
-Low-poly. (Contoh gaya cozy 3D masih ada di `src/style-mode.js` dan bisa dibuka dengan `?style=cozy`,
-tapi tombolnya sudah tidak ditampilkan.) Font: Lemon untuk teks dekoratif, Mali untuk teks bacaan.
+Low-poly (helper bentuk & material di `src/world/shapes.js`). Font: Lemon untuk teks dekoratif, Mali untuk teks bacaan.
 Tombol utama, tombol sekunder, kotak dialog, bingkai potret, dan papan nama mengikuti desain di `public/ui/`.
 
 ## Karakter

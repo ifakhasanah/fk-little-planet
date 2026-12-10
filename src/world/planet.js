@@ -7,7 +7,7 @@ import {
 import { areas, site } from '../data/portfolio.js';
 import { iconImage } from '../ui/icons.js';
 import { t } from '../i18n.js';
-import { COZY, surfaceMaterial, blobGeometry, boxGeometry, clumpGeometry, grassMaterial } from '../style-mode.js';
+import { surfaceMaterial, blobGeometry, boxGeometry } from './shapes.js';
 
 export const AREA_A = 0.78; // jarak sudut pusat area dari persimpangan
 export const GATE_A = 0.46; // jarak sudut gerbang (di jalan az 180)
@@ -55,21 +55,7 @@ function makePlanet() {
   const greens = ['#8fcf6b', '#84c766', '#9ad672', '#7dbf5e'].map((h) => new THREE.Color(h));
   const v = new THREE.Vector3();
   // Warna per segitiga (geometri non-indexed): variasi hijau lembut.
-  if (COZY) {
-    // bercak rumput lembut per-vertex (warna mengalir halus)
-    const light = new THREE.Color('#9fdc6c');
-    const base = new THREE.Color('#78c95a');
-    const deep = new THREE.Color('#5aae48');
-    for (let i = 0; i < pos.count; i++) {
-      v.fromBufferAttribute(pos, i).normalize();
-      const n = Math.sin(v.x * 6.0 + v.y * 2.0) * Math.cos(v.z * 5.0 - v.x * 1.5) + 0.5 * Math.sin(v.y * 9.0 + v.z * 4.0);
-      c.copy(base);
-      if (n > 0.55) c.lerp(light, Math.min(1, (n - 0.55) * 4));
-      else if (n < -0.6) c.lerp(deep, Math.min(1, (-0.6 - n) * 4));
-      colors.push(c.r, c.g, c.b);
-    }
-  }
-  for (let i = 0; !COZY && i < pos.count; i += 3) {
+  for (let i = 0; i < pos.count; i += 3) {
     v.fromBufferAttribute(pos, i).normalize();
     const n = Math.sin(v.x * 9) * Math.cos(v.z * 7) + Math.sin(v.y * 11);
     c.copy(greens[(Math.floor((n + 2) * 1.7) + (i % 7 === 0 ? 1 : 0)) % greens.length]);
@@ -220,19 +206,6 @@ function makeDecor() {
   const fcols = ['#ffffff', '#ffd84d', '#ff9ab0', '#b9a2ff', '#ff8a5c'];
   g.add(instanced(flower, mat('#ffffff'), flowers, rand, () => 0.8 + rand() * 0.8, () => fcols[Math.floor(rand() * fcols.length)]));
   g.children[g.children.length - 1].userData.noOutline = true;
-  if (COZY) {
-    // rumput lebat bergoyang
-    const small = matchMedia('(max-width: 760px)').matches;
-    // rapat di belahan atas (tempat semua area), jarang di sisi bawah planet
-    const spots = [...scatter(rand, small ? 8000 : 18000, -0.04, 1.3), ...scatter(rand, small ? 1200 : 3000, -0.04)];
-    const gm = instanced(clumpGeometry(rand), grassMaterial(), spots, rand, () => 0.8 + rand() * 0.5, () => {
-      const k = rand();
-      return k < 0.15 ? '#d8f0a8' : k < 0.3 ? '#c4e3a0' : '#ffffff';
-    });
-    gm.castShadow = false;
-    gm.userData.noOutline = true;
-    g.add(gm);
-  }
   return g;
 }
 
@@ -396,9 +369,9 @@ function makeSignpost() {
 
 /* ---------------- cahaya ---------------- */
 function makeLights(scene) {
-  const hemi = COZY ? new THREE.HemisphereLight('#d9e6ff', '#9cc27f', 1.15) : new THREE.HemisphereLight('#fff6e8', '#7fb37a', 1.4);
+  const hemi = new THREE.HemisphereLight('#fff6e8', '#7fb37a', 1.4);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(COZY ? '#ffe3bd' : '#fff1d6', COZY ? 2.6 : 2.3);
+  const sun = new THREE.DirectionalLight('#fff1d6', 2.3);
   sun.position.set(18, 40, 22);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -406,7 +379,6 @@ function makeLights(scene) {
   sc.left = -30; sc.right = 30; sc.top = 30; sc.bottom = -30; sc.near = 1; sc.far = 100;
   sun.shadow.bias = -0.0008;
   sun.shadow.normalBias = 0.03;
-  if (COZY) sun.shadow.radius = 4; // bayangan lebih lembut
   scene.add(sun);
   scene.add(sun.target);
   return { hemi, sun };

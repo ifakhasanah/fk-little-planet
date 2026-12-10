@@ -3,23 +3,14 @@
 // { group, update(time, dt), state } dengan state yang sama (walk/wave/talk/alert).
 import * as THREE from 'three';
 import { mat, shadowAll, textTexture } from './planet.js';
-import { SEG, COZY, surfaceMaterial, boxGeometry } from '../style-mode.js';
+import { boxGeometry } from './shapes.js';
 import { hasLowpolyDesign, makeLowpolyChar } from './lowpolyChars.js';
 
-const sph = (r, w = 10, h = 8) => new THREE.SphereGeometry(r, w * SEG, h * SEG);
+const sph = (r, w = 10, h = 8) => new THREE.SphereGeometry(r, w, h);
 
-const furCache = new Map();
-/** Material karakter: bulu lembut (sheen) di cozy, sama seperti dunia di low-poly. */
-function charMat(color) {
-  if (!COZY) return mat(color);
-  if (!furCache.has(color)) furCache.set(color, surfaceMaterial({ color, fur: true }));
-  return furCache.get(color);
-}
-let eyeMat;
-const glossyEye = () => (eyeMat ??= surfaceMaterial({ color: '#241a16', gloss: true }));
 
 function mesh(geo, color, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) {
-  const m = new THREE.Mesh(geo, charMat(color));
+  const m = new THREE.Mesh(geo, mat(color));
   m.position.set(x, y, z);
   m.scale.set(sx, sy, sz);
   return m;
@@ -135,15 +126,6 @@ export function makeCritter(spec) {
   for (const s of [-1, 1]) {
     const e = mesh(sph(0.042, 8, 6), '#2b211d', s * 0.11, 0.99, 0.265, 1, 1.15, 0.7);
     e.add(mesh(sph(0.014, 5, 4), '#ffffff', s * 0.012, 0.016, 0.03));
-    if (COZY) {
-      // mata lebih besar & berkilau, dua titik cahaya
-      e.material = glossyEye();
-      e.scale.set(1.4, 1.6, 0.8);
-      e.position.y = 0.985;
-      e.children[0].material = new THREE.MeshBasicMaterial({ color: '#ffffff' });
-      e.add(mesh(sph(0.007, 5, 4), '#ffffff', -s * 0.014, -0.014, 0.034));
-      e.children[1].material = e.children[0].material;
-    }
     eyes.push(e);
     inHead.add(e);
     inHead.add(mesh(sph(0.05, 8, 6), '#ff9fae', s * 0.2, 0.89, 0.22, 1, 0.6, 0.5));
@@ -338,7 +320,6 @@ function makeSpriteCritter(cfg) {
     new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0),
     new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.04, side: THREE.DoubleSide, toneMapped: false }),
   );
-  body.userData.noAO = true;
   pivot.add(body);
   // bayangan bulat lembut di tanah
   const shadow = new THREE.Mesh(
@@ -348,7 +329,6 @@ function makeSpriteCritter(cfg) {
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.03;
   shadow.scale.y = 0.6;
-  shadow.userData.noAO = true;
   shadow.raycast = () => {};
   group.add(shadow);
 

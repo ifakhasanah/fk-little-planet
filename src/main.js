@@ -14,13 +14,6 @@ import { panels } from './ui/panels.js';
 import { sfx } from './ui/audio.js';
 import * as hud from './ui/hud.js';
 import { loadIcons } from './ui/icons.js';
-import { COZY, setFog, skyTexture, grassUniforms } from './style-mode.js';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const small = matchMedia('(max-width: 760px)').matches;
@@ -37,45 +30,8 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(small ? 68 : 58, innerWidth / innerHeight, 0.1, 400);
 const BASE_FOV = camera.fov;
 
-/* ---------------- gaya cozy: tone mapping, cahaya lingkungan, AO, bloom ---------------- */
-let composer = null;
-let aoPass = null;
-let bloomPass = null;
-if (COZY) {
-  document.body.classList.add('cozy');
-  renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.toneMappingExposure = 1.0;
-  scene.background = skyTexture();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.35;
-  composer = new EffectComposer(renderer);
-  composer.addPass(new RenderPass(scene, camera));
-  if (!small) {
-    const ao = new GTAOPass(scene, camera, innerWidth, innerHeight);
-    // Sprite (gelembung "!", kilau) jangan ikut dihitung AO, supaya tidak muncul kotak abu-abu.
-    const aoRender = ao.render.bind(ao);
-    ao.render = (...args) => {
-      const hidden = [];
-      scene.traverseVisible((o) => { if (o.isSprite || o.userData.noAO) hidden.push(o); });
-      hidden.forEach((o) => (o.visible = false));
-      aoRender(...args);
-      hidden.forEach((o) => (o.visible = true));
-    };
-    ao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.5, thickness: 1.5, scale: 1.1, samples: 12 });
-    ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
-    ao.blendIntensity = 0.75;
-    composer.addPass(ao);
-    aoPass = ao;
-  }
-  bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.22, 0.55, 0.88);
-  composer.addPass(bloomPass);
-  composer.addPass(new OutputPass());
-}
-
 addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
-  composer?.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
 });
@@ -324,7 +280,6 @@ async function land() {
   await tl;
   setSkip(null);
   hud.showHud(true);
-  setFog(scene, true);
   atGate();
 }
 
@@ -661,26 +616,6 @@ onLang(() => {
 });
 
 /* ---------------- loop ---------------- */
-/* Kualitas adaptif (cozy): bila FPS rendah, matikan AO, lalu bloom, lalu turunkan resolusi. */
-const quality = { frames: 0, time: 0, step: 0, settle: 1.5 };
-function adaptQuality(dt) {
-  if (quality.step > 3 || state === 'intro' || state === 'loading') return;
-  if (quality.settle > 0) { quality.settle -= dt; return; }
-  quality.frames++;
-  quality.time += dt;
-  if (quality.time < 2) return;
-  const fps = quality.frames / quality.time;
-  quality.frames = 0;
-  quality.time = 0;
-  quality.settle = 1;
-  if (fps >= 45) { quality.step = 99; return; } // cukup lancar, berhenti memeriksa
-  quality.step++;
-  if (aoPass?.enabled) aoPass.enabled = false;
-  else if (bloomPass.enabled) bloomPass.enabled = false;
-  else { renderer.setPixelRatio(Math.max(0.75, renderer.getPixelRatio() * 0.8)); composer.setPixelRatio(renderer.getPixelRatio()); }
-  if (import.meta.env.DEV) console.info('[fk] quality step', quality.step, 'fps', fps.toFixed(1));
-}
-
 const timer = new THREE.Timer();
 let ready = false;
 function frame(now) {
@@ -725,10 +660,7 @@ function frame(now) {
     }
     applyCamera(dt);
     if (state !== 'intro') hud.updateMinimap(guide.group.position);
-    grassUniforms.uTime.value = tm;
-    if (composer) adaptQuality(dt);
-    if (composer) composer.render(dt);
-    else renderer.render(scene, camera);
+    renderer.render(scene, camera);
   }
 }
 requestAnimationFrame(frame);
@@ -736,7 +668,7 @@ boot();
 
 if (import.meta.env.DEV) {
   window.__fk = {
-    get state() { return state; }, rig, camera, areaMap, dash, goTo, composer, renderer, scene,
+    get state() { return state; }, rig, camera, areaMap, dash, goTo, renderer, scene,
     jump(id) {
       hud.fadeIntro(false); hud.showHud(true); dialog.close();
       const pose = areaMap[id].camPose(camera.aspect);
